@@ -38,6 +38,9 @@ builder.Services.AddControllersWithViews();
 
 var app = builder.Build();
 
+// 4) Seed: қосымша іске қосылғанда рөлдер, Admin және тестілік студенттер бір рет қосылады.
+await SeedData.InitializeAsync(app.Services);
+
 if (!app.Environment.IsDevelopment())
 {
     app.UseExceptionHandler("/Home/Error");
