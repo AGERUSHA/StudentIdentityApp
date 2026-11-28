@@ -1,15 +1,46 @@
+// Program.cs — қосымшаның кіру нүктесі.
+// Мұнда сервистер тіркеледі (DbContext, Identity, cookie баптаулары)
+// және HTTP сұраныс өңдеу тізбегі (middleware pipeline) құрылады.
+using Microsoft.AspNetCore.Identity;
+using Microsoft.EntityFrameworkCore;
+using StudentIdentityApp.Data;
+using StudentIdentityApp.Models;
+
 var builder = WebApplication.CreateBuilder(args);
 
-// Add services to the container.
+// 1) Дерекқор: SQLite, жол appsettings.json ішіндегі "DefaultConnection"-нан алынады.
+builder.Services.AddDbContext<AppDbContext>(options =>
+    options.UseSqlite(builder.Configuration.GetConnectionString("DefaultConnection")));
+
+// 2) Identity: пайдаланушы (ApplicationUser) және рөл (IdentityRole) түрлері.
+//    UserManager, SignInManager, RoleManager сервистері осы жерде тіркеледі.
+builder.Services.AddIdentity<ApplicationUser, IdentityRole>(options =>
+    {
+        // Құпиясөз талаптары
+        options.Password.RequiredLength = 8;
+        options.Password.RequireDigit = true;
+        options.Password.RequireUppercase = true;
+
+        // Бір email-мен екі рет тіркелуге болмайды
+        options.User.RequireUniqueEmail = true;
+    })
+    .AddEntityFrameworkStores<AppDbContext>() // пайдаланушылар мен рөлдер AppDbContext арқылы сақталады
+    .AddDefaultTokenProviders();              // құпиясөзді қалпына келтіру т.б. токендер үшін
+
+// 3) Cookie: кірмеген пайдаланушы Login бетіне, рұқсаты жоқ пайдаланушы AccessDenied бетіне жіберіледі.
+builder.Services.ConfigureApplicationCookie(options =>
+{
+    options.LoginPath = "/Account/Login";
+    options.AccessDeniedPath = "/Account/AccessDenied";
+});
+
 builder.Services.AddControllersWithViews();
 
 var app = builder.Build();
 
-// Configure the HTTP request pipeline.
 if (!app.Environment.IsDevelopment())
 {
     app.UseExceptionHandler("/Home/Error");
-    // The default HSTS value is 30 days. You may want to change this for production scenarios, see https://aka.ms/aspnetcore-hsts.
     app.UseHsts();
 }
 
@@ -18,6 +49,8 @@ app.UseStaticFiles();
 
 app.UseRouting();
 
+// Маңызды рет: алдымен "сен кімсің?" (Authentication), содан кейін "саған рұқсат бар ма?" (Authorization).
+app.UseAuthentication();
 app.UseAuthorization();
 
 app.MapControllerRoute(
