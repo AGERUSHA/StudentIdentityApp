@@ -56,7 +56,22 @@ public class AccountController : Controller
         if (result.Succeeded)
         {
             // Рөл формадан келмейді — жаңа пайдаланушыға тек сервер "Student" рөлін береді.
-            await _userManager.AddToRoleAsync(user, "Student");
+            var roleResult = await _userManager.AddToRoleAsync(user, "Student");
+
+            // Рөл берілмесе, пайдаланушы рөлсіз қалмауы үшін оны өшіреміз (rollback).
+            if (!roleResult.Succeeded)
+            {
+                foreach (var error in roleResult.Errors)
+                {
+                    _logger.LogError("Student рөлі берілмеді ({Email}): {Code} — {Description}",
+                        model.Email, error.Code, error.Description);
+                }
+
+                await _userManager.DeleteAsync(user);
+                ModelState.AddModelError(string.Empty, "Тіркелу кезінде қате шықты. Қайталап көріңіз.");
+                return View(model);
+            }
+
             _logger.LogInformation("Жаңа пайдаланушы тіркелді: {Email}", model.Email);
 
             await _signInManager.SignInAsync(user, isPersistent: false);
@@ -99,8 +114,9 @@ public class AccountController : Controller
 
         // PasswordSignInAsync: пайдаланушыны табады, құпиясөз хэшін салыстырады,
         // дұрыс болса аутентификация cookie-ін орнатады.
+        // lockoutOnFailure: true — әр қате әрекет саналады, 5 қатеден кейін аккаунт құлыпталады.
         var result = await _signInManager.PasswordSignInAsync(
-            model.Email, model.Password, model.RememberMe, lockoutOnFailure: false);
+            model.Email, model.Password, model.RememberMe, lockoutOnFailure: true);
 
         if (result.Succeeded)
         {
@@ -111,6 +127,15 @@ public class AccountController : Controller
                 return LocalRedirect(returnUrl);
 
             return RedirectToAction("Index", "Students");
+        }
+
+        // Аккаунт құлыпталған болса, жалпы хабардың орнына құлып туралы хабар шығарамыз.
+        if (result.IsLockedOut)
+        {
+            _logger.LogWarning("Аккаунт құлыпталды: {Email}", model.Email);
+            ModelState.AddModelError(string.Empty,
+                "Тым көп қате әрекет жасалды. Аккаунт 5 минутқа құлыпталды, кейінірек қайталап көріңіз.");
+            return View(model);
         }
 
         // Қай өріс қате екенін айтпаймыз — бұл қауіпсіздік үшін дұрыс.

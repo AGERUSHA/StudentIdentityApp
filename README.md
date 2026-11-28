@@ -116,6 +116,10 @@ StudentIdentityApp/
 - [ ] Admin тізімді көреді, студентті қосады, өзгертеді және жояды.
 - [ ] Қате құпиясөзбен кіргенде «Email немесе құпиясөз қате» шығады.
 - [ ] Logout тек POST арқылы жұмыс істейді: `/Account/Logout` адресін браузерде (GET) ашса, 405 қатесі шығады.
+- [ ] Lockout: бір email-мен 5 рет қате құпиясөз енгізгенде «Тым көп қате әрекет жасалды. Аккаунт 5 минутқа құлыпталды...» шығады.
+      Құлып кезінде дұрыс құпиясөзбен де кіруге болмайды, 5 минуттан кейін ашылады (`AspNetUsers.LockoutEnd`).
+- [ ] Rollback: `AddToRoleAsync(user, "Student")` сәтсіз болса, пайдаланушы `DeleteAsync` арқылы өшіріледі,
+      бетте «Тіркелу кезінде қате шықты. Қайталап көріңіз.» шығады. Рөлсіз пайдаланушы `AspNetUsers`-те қалмайды.
 
 ## Скриншоттар
 
@@ -127,11 +131,13 @@ StudentIdentityApp/
 | `screenshots/login.png` | Кіру беті |
 | `screenshots/student-denied.png` | Student рөлі `/Students/Delete/1` ашқанда AccessDenied |
 | `screenshots/admin-delete.png` | Admin студентті жою беті |
+| `screenshots/lockout.png` | 5 қате әрекеттен кейін аккаунт құлыпталғаны туралы хабар |
 
 ![Тіркелу](screenshots/register.png)
 ![Кіру](screenshots/login.png)
 ![Student — рұқсат жоқ](screenshots/student-denied.png)
 ![Admin — жою](screenshots/admin-delete.png)
+![Lockout — аккаунт құлыпталды](screenshots/lockout.png)
 
 ## Кездескен мәселе және шешімі
 

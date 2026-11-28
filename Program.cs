@@ -28,6 +28,11 @@ builder.Services.AddIdentity<ApplicationUser, IdentityRole>(options =>
 
         // Бір email-мен екі рет тіркелуге болмайды
         options.User.RequireUniqueEmail = true;
+
+        // Lockout: 5 қате құпиясөзден кейін аккаунт 5 минутқа құлыпталады (құпиясөзді таңдап табудан қорғау).
+        options.Lockout.MaxFailedAccessAttempts = 5;
+        options.Lockout.DefaultLockoutTimeSpan = TimeSpan.FromMinutes(5);
+        options.Lockout.AllowedForNewUsers = true;
     })
     .AddEntityFrameworkStores<AppDbContext>() // пайдаланушылар мен рөлдер AppDbContext арқылы сақталады
     .AddDefaultTokenProviders();              // құпиясөзді қалпына келтіру т.б. токендер үшін
