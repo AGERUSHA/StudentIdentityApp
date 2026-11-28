@@ -1,0 +1,12 @@
+@* AccessDenied — пайдаланушы кірген, бірақ оның рөліне бұл әрекетке рұқсат жоқ
+   (мысалы Student рөлі /Students/Delete/1 ашқанда). Program.cs ішіндегі AccessDeniedPath осы бетке бағыттайды. *@
+@{
+    ViewData["Title"] = "Рұқсат жоқ";
+}
+
+<div class="text-center py-5">
+    <h1 class="display-5 text-danger">403</h1>
+    <h2>Рұқсат жоқ</h2>
+    <p class="lead">Бұл әрекетті орындауға сіздің рөліңізге рұқсат берілмеген.</p>
+    <a asp-controller="Students" asp-action="Index" class="btn btn-outline-primary">Студенттер тізіміне оралу</a>
+</div>

@@ -20,6 +20,8 @@ builder.Services.AddIdentity<ApplicationUser, IdentityRole>(options =>
         options.Password.RequiredLength = 8;
         options.Password.RequireDigit = true;
         options.Password.RequireUppercase = true;
+        // Identity әдепкі бойынша арнайы таңбаны (!@#) да талап етеді; тапсырмада ол жоқ, сондықтан өшіреміз.
+        options.Password.RequireNonAlphanumeric = false;
 
         // Бір email-мен екі рет тіркелуге болмайды
         options.User.RequireUniqueEmail = true;

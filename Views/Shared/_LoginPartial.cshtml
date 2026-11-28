@@ -1,0 +1,37 @@
+@* _LoginPartial — навигациядағы кіру/шығу бөлігі (_Layout.cshtml ішінен шақырылады).
+   SignInManager.IsSignedIn — пайдаланушы кірген-кірмегенін cookie арқылы тексереді.
+   UserManager.GetUserAsync — кірген пайдаланушының FirstName өрісін дерекқордан алу үшін керек. *@
+@using Microsoft.AspNetCore.Identity
+@inject SignInManager<ApplicationUser> SignInManager
+@inject UserManager<ApplicationUser> UserManager
+
+<ul class="navbar-nav">
+    @if (SignInManager.IsSignedIn(User))
+    {
+        var currentUser = await UserManager.GetUserAsync(User);
+        <li class="nav-item">
+            <span class="nav-link text-dark">
+                Сәлем, @(currentUser?.FirstName ?? User.Identity?.Name)!
+                @if (User.IsInRole("Admin"))
+                {
+                    <span class="badge bg-danger ms-1">Admin</span>
+                }
+            </span>
+        </li>
+        <li class="nav-item">
+            @* Шығу — GET сілтеме емес, POST форма: антифорджери токені автоматты қосылады. *@
+            <form asp-controller="Account" asp-action="Logout" method="post" class="d-inline">
+                <button type="submit" class="nav-link btn btn-link text-dark">Шығу</button>
+            </form>
+        </li>
+    }
+    else
+    {
+        <li class="nav-item">
+            <a class="nav-link text-dark" asp-controller="Account" asp-action="Register">Тіркелу</a>
+        </li>
+        <li class="nav-item">
+            <a class="nav-link text-dark" asp-controller="Account" asp-action="Login">Кіру</a>
+        </li>
+    }
+</ul>
