@@ -1,0 +1,20 @@
+@* Create және Edit беттеріне ортақ өрістер (код қайталанбауы үшін). *@
+@model Student
+
+<div asp-validation-summary="ModelOnly" class="alert alert-danger" role="alert"></div>
+
+<div class="mb-3">
+    <label asp-for="FullName" class="form-label"></label>
+    <input asp-for="FullName" class="form-control" />
+    <span asp-validation-for="FullName" class="text-danger small"></span>
+</div>
+<div class="mb-3">
+    <label asp-for="Group" class="form-label"></label>
+    <input asp-for="Group" class="form-control" />
+    <span asp-validation-for="Group" class="text-danger small"></span>
+</div>
+<div class="mb-3">
+    <label asp-for="Email" class="form-label"></label>
+    <input asp-for="Email" class="form-control" />
+    <span asp-validation-for="Email" class="text-danger small"></span>
+</div>

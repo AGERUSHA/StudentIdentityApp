@@ -1,0 +1,21 @@
+@* Жаңа студент қосу. Тек Admin ашады (контроллердегі [Authorize(Roles = "Admin")]). *@
+@model Student
+@{
+    ViewData["Title"] = "Студент қосу";
+}
+
+<h2>Студент қосу</h2>
+
+<div class="row">
+    <div class="col-md-6">
+        <form asp-action="Create" method="post">
+            <partial name="_StudentForm" model="Model" />
+            <button type="submit" class="btn btn-success">Сақтау</button>
+            <a asp-action="Index" class="btn btn-outline-secondary">Болдырмау</a>
+        </form>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

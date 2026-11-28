@@ -1,7 +1,10 @@
 // Program.cs — қосымшаның кіру нүктесі.
 // Мұнда сервистер тіркеледі (DbContext, Identity, cookie баптаулары)
 // және HTTP сұраныс өңдеу тізбегі (middleware pipeline) құрылады.
+using System.Text.Encodings.Web;
+using System.Text.Unicode;
 using Microsoft.AspNetCore.Identity;
+using Microsoft.Extensions.WebEncoders;
 using Microsoft.EntityFrameworkCore;
 using StudentIdentityApp.Data;
 using StudentIdentityApp.Models;
@@ -37,6 +40,10 @@ builder.Services.ConfigureApplicationCookie(options =>
 });
 
 builder.Services.AddControllersWithViews();
+
+// Қазақ/орыс әріптері HTML-де &#x...; түрінде емес, қалыпты күйде шықсын.
+builder.Services.Configure<WebEncoderOptions>(o =>
+    o.TextEncoderSettings = new TextEncoderSettings(UnicodeRanges.All));
 
 var app = builder.Build();
 

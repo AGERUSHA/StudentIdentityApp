@@ -1,0 +1,21 @@
+@* Бір студент туралы мәлімет. Барлық кірген пайдаланушыларға ашық. *@
+@model Student
+@{
+    ViewData["Title"] = "Студент";
+}
+
+<h2>@Model.FullName</h2>
+
+<dl class="row mt-3">
+    <dt class="col-sm-3">@Html.DisplayNameFor(m => m.Group)</dt>
+    <dd class="col-sm-9">@Model.Group</dd>
+    <dt class="col-sm-3">@Html.DisplayNameFor(m => m.Email)</dt>
+    <dd class="col-sm-9">@Model.Email</dd>
+</dl>
+
+<a asp-action="Index" class="btn btn-outline-secondary">Тізімге оралу</a>
+@if (User.IsInRole("Admin"))
+{
+    <a asp-action="Edit" asp-route-id="@Model.Id" class="btn btn-outline-primary">Өзгерту</a>
+    <a asp-action="Delete" asp-route-id="@Model.Id" class="btn btn-outline-danger">Жою</a>
+}

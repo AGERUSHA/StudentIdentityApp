@@ -1,0 +1,54 @@
+@* Студенттер тізімі. User.IsInRole("Admin") — батырмаларды тек Admin-ге көрсету үшін.
+   Бұл тек интерфейс: негізгі қорғаныс StudentsController-дегі [Authorize(Roles = "Admin")]. *@
+@model IEnumerable<Student>
+@{
+    ViewData["Title"] = "Студенттер";
+    var isAdmin = User.IsInRole("Admin");
+}
+
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h2 class="mb-0">Студенттер тізімі</h2>
+    @if (isAdmin)
+    {
+        <a asp-action="Create" class="btn btn-success">+ Студент қосу</a>
+    }
+</div>
+
+@if (TempData["Message"] is string message)
+{
+    <div class="alert alert-success">@message</div>
+}
+
+<table class="table table-striped align-middle">
+    <thead>
+        <tr>
+            <th>@Html.DisplayNameFor(m => m.FullName)</th>
+            <th>@Html.DisplayNameFor(m => m.Group)</th>
+            <th>@Html.DisplayNameFor(m => m.Email)</th>
+            <th class="text-end">Әрекеттер</th>
+        </tr>
+    </thead>
+    <tbody>
+        @foreach (var s in Model)
+        {
+            <tr>
+                <td>@s.FullName</td>
+                <td>@s.Group</td>
+                <td>@s.Email</td>
+                <td class="text-end">
+                    <a asp-action="Details" asp-route-id="@s.Id" class="btn btn-sm btn-outline-secondary">Толығырақ</a>
+                    @if (isAdmin)
+                    {
+                        <a asp-action="Edit" asp-route-id="@s.Id" class="btn btn-sm btn-outline-primary">Өзгерту</a>
+                        <a asp-action="Delete" asp-route-id="@s.Id" class="btn btn-sm btn-outline-danger">Жою</a>
+                    }
+                </td>
+            </tr>
+        }
+    </tbody>
+</table>
+
+@if (!Model.Any())
+{
+    <p class="text-muted">Тізім бос.</p>
+}

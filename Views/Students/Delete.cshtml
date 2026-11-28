@@ -1,0 +1,24 @@
+@* Жоюды растау беті. Жою POST формамен ғана орындалады, GET тек растау сұрайды.
+   Тек Admin ашады (контроллердегі [Authorize(Roles = "Admin")]). *@
+@model Student
+@{
+    ViewData["Title"] = "Студентті жою";
+}
+
+<h2 class="text-danger">Студентті жою</h2>
+<p>Осы студентті шынымен жойғыңыз келе ме?</p>
+
+<dl class="row">
+    <dt class="col-sm-3">@Html.DisplayNameFor(m => m.FullName)</dt>
+    <dd class="col-sm-9">@Model.FullName</dd>
+    <dt class="col-sm-3">@Html.DisplayNameFor(m => m.Group)</dt>
+    <dd class="col-sm-9">@Model.Group</dd>
+    <dt class="col-sm-3">@Html.DisplayNameFor(m => m.Email)</dt>
+    <dd class="col-sm-9">@Model.Email</dd>
+</dl>
+
+<form asp-action="Delete" method="post">
+    <input type="hidden" asp-for="Id" />
+    <button type="submit" class="btn btn-danger">Иә, жою</button>
+    <a asp-action="Index" class="btn btn-outline-secondary">Болдырмау</a>
+</form>

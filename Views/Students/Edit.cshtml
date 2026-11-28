@@ -1,0 +1,22 @@
+@* Студентті өзгерту. Тек Admin ашады (контроллердегі [Authorize(Roles = "Admin")]). *@
+@model Student
+@{
+    ViewData["Title"] = "Студентті өзгерту";
+}
+
+<h2>Студентті өзгерту</h2>
+
+<div class="row">
+    <div class="col-md-6">
+        <form asp-action="Edit" method="post">
+            <input type="hidden" asp-for="Id" />
+            <partial name="_StudentForm" model="Model" />
+            <button type="submit" class="btn btn-primary">Сақтау</button>
+            <a asp-action="Index" class="btn btn-outline-secondary">Болдырмау</a>
+        </form>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}
