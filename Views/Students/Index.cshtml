@@ -1,9 +1,11 @@
-@* Студенттер тізімі. User.IsInRole("Admin") — батырмаларды тек Admin-ге көрсету үшін.
+@* Студенттер тізімі: іздеу, пагинация (5 жазба/бет) және аватарлар.
+   User.IsInRole("Admin") — батырмаларды тек Admin-ге көрсету үшін.
    Бұл тек интерфейс: негізгі қорғаныс StudentsController-дегі [Authorize(Roles = "Admin")]. *@
-@model IEnumerable<Student>
+@model StudentIdentityApp.ViewModels.StudentIndexViewModel
 @{
     ViewData["Title"] = "Студенттер";
     var isAdmin = User.IsInRole("Admin");
+    var hasSearch = !string.IsNullOrWhiteSpace(Model.SearchString);
 }
 
 <div class="d-flex justify-content-between align-items-center mb-3">
@@ -19,36 +21,92 @@
     <div class="alert alert-success">@message</div>
 }
 
-<table class="table table-striped align-middle">
-    <thead>
-        <tr>
-            <th>@Html.DisplayNameFor(m => m.FullName)</th>
-            <th>@Html.DisplayNameFor(m => m.Group)</th>
-            <th>@Html.DisplayNameFor(m => m.Email)</th>
-            <th class="text-end">Әрекеттер</th>
-        </tr>
-    </thead>
-    <tbody>
-        @foreach (var s in Model)
+@* Іздеу GET арқылы жіберіледі: searchString URL-да көрінеді және бет сілтемелеріне беріледі. *@
+<form asp-action="Index" method="get" class="row g-2 mb-3">
+    <div class="col-sm-8 col-md-6">
+        <input type="text" name="searchString" value="@Model.SearchString" class="form-control"
+               placeholder="Аты, тегі немесе мамандығы бойынша іздеу" />
+    </div>
+    <div class="col-auto">
+        <button type="submit" class="btn btn-primary">Іздеу</button>
+        @if (hasSearch)
         {
-            <tr>
-                <td>@s.FullName</td>
-                <td>@s.Group</td>
-                <td>@s.Email</td>
-                <td class="text-end">
-                    <a asp-action="Details" asp-route-id="@s.Id" class="btn btn-sm btn-outline-secondary">Толығырақ</a>
-                    @if (isAdmin)
-                    {
-                        <a asp-action="Edit" asp-route-id="@s.Id" class="btn btn-sm btn-outline-primary">Өзгерту</a>
-                        <a asp-action="Delete" asp-route-id="@s.Id" class="btn btn-sm btn-outline-danger">Жою</a>
-                    }
-                </td>
-            </tr>
+            <a asp-action="Index" class="btn btn-outline-secondary">Тазалау</a>
         }
-    </tbody>
-</table>
+    </div>
+</form>
 
-@if (!Model.Any())
+@if (hasSearch)
 {
-    <p class="text-muted">Тізім бос.</p>
+    <p class="text-muted">«@Model.SearchString» бойынша табылды: <strong>@Model.TotalCount</strong></p>
+}
+
+@if (!Model.Students.Any())
+{
+    <div class="alert alert-warning">
+        @(hasSearch ? "Ештеңе табылмады. Басқа сөзбен іздеп көріңіз." : "Тізім бос.")
+    </div>
+}
+else
+{
+    <table class="table table-striped align-middle">
+        <thead>
+            <tr>
+                <th style="width:56px"></th>
+                <th>Аты-жөні</th>
+                <th>Мамандығы</th>
+                <th>Тобы</th>
+                <th>Email</th>
+                <th class="text-end">Әрекеттер</th>
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (var s in Model.Students)
+            {
+                <tr>
+                    <td>
+                        @{ ViewData["AvatarSize"] = 40; }
+                        <partial name="_Avatar" model="s" />
+                    </td>
+                    <td>@s.FullName</td>
+                    <td>@s.Specialty</td>
+                    <td>@s.Group</td>
+                    <td>@s.Email</td>
+                    <td class="text-end">
+                        <a asp-action="Details" asp-route-id="@s.Id" class="btn btn-sm btn-outline-secondary">Толығырақ</a>
+                        @if (isAdmin)
+                        {
+                            <a asp-action="Edit" asp-route-id="@s.Id" class="btn btn-sm btn-outline-primary">Өзгерту</a>
+                            <a asp-action="Delete" asp-route-id="@s.Id" class="btn btn-sm btn-outline-danger">Жою</a>
+                        }
+                    </td>
+                </tr>
+            }
+        </tbody>
+    </table>
+
+    @* Пагинация: әр сілтемеге searchString қоса беріледі, сонда бет ауысқанда сүзгі сақталады. *@
+    <nav aria-label="Беттер" class="d-flex justify-content-between align-items-center">
+        <span class="text-muted small">Бет @Model.PageNumber / @Model.TotalPages · Барлығы @Model.TotalCount жазба</span>
+        <ul class="pagination mb-0">
+            <li class="page-item @(Model.HasPrevious ? "" : "disabled")">
+                <a class="page-link" asp-action="Index"
+                   asp-route-pageNumber="@(Model.PageNumber - 1)"
+                   asp-route-searchString="@Model.SearchString">Алдыңғы</a>
+            </li>
+            @for (var i = 1; i <= Model.TotalPages; i++)
+            {
+                <li class="page-item @(i == Model.PageNumber ? "active" : "")">
+                    <a class="page-link" asp-action="Index"
+                       asp-route-pageNumber="@i"
+                       asp-route-searchString="@Model.SearchString">@i</a>
+                </li>
+            }
+            <li class="page-item @(Model.HasNext ? "" : "disabled")">
+                <a class="page-link" asp-action="Index"
+                   asp-route-pageNumber="@(Model.PageNumber + 1)"
+                   asp-route-searchString="@Model.SearchString">Келесі</a>
+            </li>
+        </ul>
+    </nav>
 }
