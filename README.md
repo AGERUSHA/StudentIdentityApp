@@ -1,6 +1,7 @@
 # StudentIdentityApp
 
-5-апта үй тапсырмасы: **ASP.NET Core Identity** арқылы тіркелу, кіру және рөлдік рұқсаттар.
+5-апта: **ASP.NET Core Identity** арқылы тіркелу, кіру және рөлдік рұқсаттар.  
+6-апта: **іздеу, пагинация және қауіпсіз аватар жүктеу** ([төменде](#6-апта-іздеу-пагинация-және-қауіпсіз-файл-жүктеу)).
 
 ## Жоба сипаттамасы
 
@@ -50,7 +51,7 @@ dotnet run
 ```
 
 Қосымша `http://localhost:5276` адресінде ашылады. Бірінші іске қосылғанда `SeedData` автоматты түрде
-Admin/Student рөлдерін, Admin пайдаланушыны және 4 тестілік студентті қосады.
+Admin/Student рөлдерін, Admin пайдаланушыны және 13 тестілік студентті қосады (пагинацияда 3 бет).
 
 ## Admin-ді конфигурациялау
 
@@ -172,3 +173,79 @@ Program.cs ішінде `options.Password.RequiredLength = 8` қойылғанд
 
 **Шешімі:** `AccountController` ішінде екі кодты да бір қазақша хабарға аударып, `Distinct()` арқылы
 бірдей хабарларды бір рет қана `ModelState.AddModelError` арқылы қостым. Ал журналға (`ILogger`) екі қате де толық жазылады.
+
+---
+
+## 6-апта: іздеу, пагинация және қауіпсіз файл жүктеу
+
+### Не қосылды
+
+| Функция | Қайда | Қалай жұмыс істейді |
+|---|---|---|
+| Модель | `Models/Student.cs` | `FullName` орнына `FirstName`, `LastName`; жаңа `Specialty` және nullable `ProfileImagePath` |
+| Миграция | `Migrations/*_AddStudentSearchAndAvatar.cs` | Students кестесіне жаңа бағандар |
+| Іздеу | `StudentsController.Index` | Бір `searchString` арқылы аты, тегі, мамандығы бойынша; `Trim()`; бос болса толық тізім; регистрге тәуелсіз (кириллица да) |
+| Пагинация | `StudentsController.Index`, `ViewModels/StudentIndexViewModel.cs` | `OrderBy(s => s.Id)` → `Skip` → `Take(5)`; бет нөмірі 1-ден кем емес, соңғы беттен аспайды |
+| Параметрді сақтау | `Views/Students/Index.cshtml` | Бет сілтемелерінде `asp-route-searchString` |
+| Аватар жүктеу | `Services/ImageUploadService.cs`, Create/Edit формалары | `enctype="multipart/form-data"`, `accept="image/jpeg,image/png"` |
+| Файл тексеру | `ImageUploadService.Validate` | ≤ 2 МБ; `.jpg/.jpeg/.png`; Content-Type `image/jpeg`/`image/png`; файл басындағы байттар (JPEG `FF D8 FF`, PNG `89 50 4E 47`) |
+| Сақтау | `ImageUploadService.SaveAsync` | `Directory.CreateDirectory`; атауы `Guid` (клиент атауы қолданылмайды); дерекқорда салыстырмалы жол `/uploads/students/<guid>.png` |
+| Көрсету | `Views/Students/_Avatar.cshtml` | Сурет бар болса — сурет, жоқ болса — аты-жөнінің бас әріптері |
+| uploads қорғау | `Program.cs` | `/uploads` ішінен тек `.jpg/.jpeg/.png` беріледі, қалғаны 404 (скрипт, html, exe ашылмайды) |
+
+Қате файл жіберілсе, `ModelState`-ке қазақша хабар қосылады, форма қайта көрсетіледі және **студент сақталмайды**.
+Edit кезінде жаңа сурет сақталған соң ескісі өшіріледі, Delete кезінде студентпен бірге аватары да өшеді.
+
+### Миграцияны қолдану
+
+```powershell
+dotnet ef database update
+```
+
+Миграция `FullName` бағанын алып тастайды. Ескі жазбаларда аты бос қалатындықтан, `SeedData` оларды өшіріп,
+жаңа құрылымдағы 13 тестілік студентті қосады (тек оқу дерекқоры үшін).
+
+### Тестілеу
+
+Барлығын бір команда орындайды (build, миграция, Playwright тесттері, скриншоттар, commit, push):
+
+```powershell
+powershell -ExecutionPolicy Bypass -File scripts\week6.ps1
+```
+
+Нәтижелер: [`docs/w6-test-results.md`](docs/w6-test-results.md).
+
+- [ ] Мамандығы бойынша кіші әріппен іздеу («ақпараттық») — нәтиже шығады
+- [ ] Ешнәрсе табылмайтын іздеу — «Ештеңе табылмады»
+- [ ] Бос іздеу — толық тізім, бетте 5 жазба
+- [ ] Іздеу шартымен келесі бетке өту — `searchString` сақталады
+- [ ] `pageNumber=-3` — 1-бет
+- [ ] Дұрыс PNG — профильде көрінеді, атауы Guid
+- [ ] `.txt` файл — қате, студент сақталмайды
+- [ ] 3 МБ файл — «2 МБ-тан аспауы керек», студент сақталмайды
+- [ ] `.png` деп аталған, бірақ сурет емес файл — қабылданбайды
+- [ ] `/uploads/students/x.html` — 404
+
+### Скриншоттар
+
+| Файл | Не көрсетеді |
+|---|---|
+| `screenshots/w6-search.png` | Іздеу нәтижесі |
+| `screenshots/w6-empty.png` | Бос нәтиже |
+| `screenshots/w6-page1.png` | Іздеу шартымен 1-бет |
+| `screenshots/w6-page2.png` | Іздеу шартымен 2-бет (сүзгі сақталған) |
+| `screenshots/w6-valid-image.png` | Дұрыс сурет жүктелген профиль |
+| `screenshots/w6-list-avatars.png` | Тізімдегі аватарлар мен бас әріптер |
+| `screenshots/w6-bad-extension.png` | Рұқсат етілмеген кеңейтім қатесі |
+| `screenshots/w6-too-large.png` | Өлшем шегі қатесі |
+
+### Техникалық мәселе және шешімі
+
+**Мәселе:** SQLite-тің `lower()` және `LIKE` функциялары регистрді тек латын әріптері (A–Z) үшін елемейді.
+Сондықтан қазақша/орысша іздегенде регистр маңызды болып шықты: «айдана» деп іздесе «Айдана» табылмайды,
+«ақпараттық» деп іздесе «Ақпараттық жүйелер» табылмайды. `ToLower()` да SQL-де сол `lower()`-ге айналады.
+
+**Шешімі:** `Data/SqliteUnicodeInterceptor.cs` әр қосылым ашылғанда SQLite-ке `kz_lower()` функциясын тіркейді
+(ол .NET-тің `ToLowerInvariant()` әдісін шақырады). `AppDbContext.KzLower` осы функцияға `HasDbFunction` арқылы
+байланыстырылған. Іздеу сұрауы: `AppDbContext.KzLower(s.FirstName).Contains(term)`. Іздеу бұрынғыдай серверде
+(SQL ішінде) орындалады, барлық жазбаны жадқа жүктемейді.
