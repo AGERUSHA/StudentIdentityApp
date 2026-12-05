@@ -498,3 +498,11 @@ scripts/node_modules/
 scripts/package-lock.json
 scripts/test-files/
 publish/
+
+# 7-апта: жергілікті/құпия баптаулар және жариялау нәтижесі
+appsettings.*.local.json
+*.local.json
+secrets.json
+publish/
+scripts/out/
+logs/
