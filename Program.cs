@@ -1,19 +1,23 @@
-// Program.cs — қосымшаның кіру нүктесі.
+﻿// Program.cs — қосымшаның кіру нүктесі.
 // Мұнда сервистер тіркеледі (DbContext, Identity, cookie баптаулары)
 // және HTTP сұраныс өңдеу тізбегі (middleware pipeline) құрылады.
 using System.Text.Encodings.Web;
 using System.Text.Unicode;
+using Microsoft.AspNetCore.Http.Features;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.Extensions.WebEncoders;
 using Microsoft.EntityFrameworkCore;
 using StudentIdentityApp.Data;
 using StudentIdentityApp.Models;
+using StudentIdentityApp.Services;
 
 var builder = WebApplication.CreateBuilder(args);
 
 // 1) Дерекқор: SQLite, жол appsettings.json ішіндегі "DefaultConnection"-нан алынады.
 builder.Services.AddDbContext<AppDbContext>(options =>
-    options.UseSqlite(builder.Configuration.GetConnectionString("DefaultConnection")));
+    options.UseSqlite(builder.Configuration.GetConnectionString("DefaultConnection"))
+           // kz_lower() функциясын тіркейді: кириллицамен регистрге тәуелсіз іздеу үшін
+           .AddInterceptors(new SqliteUnicodeInterceptor()));
 
 // 2) Identity: пайдаланушы (ApplicationUser) және рөл (IdentityRole) түрлері.
 //    UserManager, SignInManager, RoleManager сервистері осы жерде тіркеледі.
@@ -46,6 +50,15 @@ builder.Services.ConfigureApplicationCookie(options =>
 
 builder.Services.AddControllersWithViews();
 
+// 6-апта: аватар жүктеу сервисі.
+builder.Services.AddScoped<ImageUploadService>();
+
+// Сұраныс өлшемінің жалпы шегі 5 МБ. Аватар үшін 2 МБ шегін ImageUploadService өзі тексереді:
+// сонда 2-5 МБ файл келсе, қате беті емес, формада түсінікті хабар шығады.
+const long maxRequestSize = 5 * 1024 * 1024;
+builder.Services.Configure<FormOptions>(o => o.MultipartBodyLengthLimit = maxRequestSize);
+builder.WebHost.ConfigureKestrel(o => o.Limits.MaxRequestBodySize = maxRequestSize);
+
 // Қазақ/орыс әріптері HTML-де &#x...; түрінде емес, қалыпты күйде шықсын.
 builder.Services.Configure<WebEncoderOptions>(o =>
     o.TextEncoderSettings = new TextEncoderSettings(UnicodeRanges.All));
@@ -62,6 +75,25 @@ if (!app.Environment.IsDevelopment())
 }
 
 app.UseHttpsRedirection();
+
+// uploads бумасынан тек суреттер беріледі. Біреу .html, .js, .exe т.б. файлды сол жерге
+// салып үлгерсе де, сервер оны ашпайды (404). Орындалатын скрипт файлдарына рұқсат жоқ.
+app.Use(async (context, next) =>
+{
+    var path = context.Request.Path;
+    if (path.StartsWithSegments("/uploads"))
+    {
+        var extension = Path.GetExtension(path.Value ?? string.Empty).ToLowerInvariant();
+        if (!ImageUploadService.AllowedExtensions.Contains(extension))
+        {
+            context.Response.StatusCode = StatusCodes.Status404NotFound;
+            return;
+        }
+        context.Response.Headers["X-Content-Type-Options"] = "nosniff";
+    }
+    await next();
+});
+
 app.UseStaticFiles();
 
 app.UseRouting();

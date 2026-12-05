@@ -1,0 +1,17 @@
+@* Аватар: сурет бар болса — сурет, жоқ болса — бас әріптері бар дөңгелек белгіше.
+   Өлшемі ViewData["AvatarSize"] арқылы беріледі (әдепкі 40px). *@
+@model Student
+@{
+    var size = ViewData["AvatarSize"] as int? ?? 40;
+    var fontSize = Math.Max(12, size / 2.6);
+}
+@if (!string.IsNullOrEmpty(Model.ProfileImagePath))
+{
+    <img src="@Model.ProfileImagePath" alt="@Model.FullName" class="rounded-circle border"
+         style="width:@(size)px;height:@(size)px;object-fit:cover;" />
+}
+else
+{
+    <span class="rounded-circle bg-secondary-subtle text-secondary-emphasis d-inline-flex align-items-center justify-content-center fw-semibold border"
+          style="width:@(size)px;height:@(size)px;font-size:@(fontSize.ToString("0"))px;" title="Сурет жоқ">@Model.Initials</span>
+}

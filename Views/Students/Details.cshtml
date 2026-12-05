@@ -1,12 +1,21 @@
-@* Бір студент туралы мәлімет. Барлық кірген пайдаланушыларға ашық. *@
+@* Бір студент туралы мәлімет (профиль). Барлық кірген пайдаланушыларға ашық. *@
 @model Student
 @{
     ViewData["Title"] = "Студент";
+    ViewData["AvatarSize"] = 140;
 }
 
-<h2>@Model.FullName</h2>
+<div class="d-flex align-items-center gap-4 mb-3">
+    <partial name="_Avatar" model="Model" />
+    <div>
+        <h2 class="mb-1">@Model.FullName</h2>
+        <div class="text-muted">@Model.Specialty</div>
+    </div>
+</div>
 
 <dl class="row mt-3">
+    <dt class="col-sm-3">@Html.DisplayNameFor(m => m.Specialty)</dt>
+    <dd class="col-sm-9">@Model.Specialty</dd>
     <dt class="col-sm-3">@Html.DisplayNameFor(m => m.Group)</dt>
     <dd class="col-sm-9">@Model.Group</dd>
     <dt class="col-sm-3">@Html.DisplayNameFor(m => m.Email)</dt>

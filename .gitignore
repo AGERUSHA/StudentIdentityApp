@@ -487,3 +487,14 @@ $RECYCLE.BIN/
 *.db-wal
 bin/
 obj/
+
+# 6-апта: пайдаланушы жүктеген суреттер репоға түспейді (бума .gitkeep арқылы қалады)
+wwwroot/uploads/**
+!wwwroot/uploads/students/
+!wwwroot/uploads/students/.gitkeep
+
+# Скриншот скриптінің уақытша файлдары
+scripts/node_modules/
+scripts/package-lock.json
+scripts/test-files/
+publish/

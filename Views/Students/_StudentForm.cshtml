@@ -3,18 +3,53 @@
 
 <div asp-validation-summary="ModelOnly" class="alert alert-danger" role="alert"></div>
 
-<div class="mb-3">
-    <label asp-for="FullName" class="form-label"></label>
-    <input asp-for="FullName" class="form-control" />
-    <span asp-validation-for="FullName" class="text-danger small"></span>
+<div class="row">
+    <div class="col-sm-6 mb-3">
+        <label asp-for="FirstName" class="form-label"></label>
+        <input asp-for="FirstName" class="form-control" />
+        <span asp-validation-for="FirstName" class="text-danger small"></span>
+    </div>
+    <div class="col-sm-6 mb-3">
+        <label asp-for="LastName" class="form-label"></label>
+        <input asp-for="LastName" class="form-control" />
+        <span asp-validation-for="LastName" class="text-danger small"></span>
+    </div>
 </div>
 <div class="mb-3">
-    <label asp-for="Group" class="form-label"></label>
-    <input asp-for="Group" class="form-control" />
-    <span asp-validation-for="Group" class="text-danger small"></span>
+    <label asp-for="Specialty" class="form-label"></label>
+    <input asp-for="Specialty" class="form-control" />
+    <span asp-validation-for="Specialty" class="text-danger small"></span>
 </div>
+<div class="row">
+    <div class="col-sm-6 mb-3">
+        <label asp-for="Group" class="form-label"></label>
+        <input asp-for="Group" class="form-control" />
+        <span asp-validation-for="Group" class="text-danger small"></span>
+    </div>
+    <div class="col-sm-6 mb-3">
+        <label asp-for="Email" class="form-label"></label>
+        <input asp-for="Email" class="form-control" />
+        <span asp-validation-for="Email" class="text-danger small"></span>
+    </div>
+</div>
+
+@* Аватар. accept тек браузердегі таңдау терезесін сүзеді; нағыз тексеру серверде (ImageUploadService). *@
 <div class="mb-3">
-    <label asp-for="Email" class="form-label"></label>
-    <input asp-for="Email" class="form-control" />
-    <span asp-validation-for="Email" class="text-danger small"></span>
+    <label for="ProfileImage" class="form-label">Профиль суреті (JPEG/PNG, 2 МБ-қа дейін)</label>
+    @if (!string.IsNullOrEmpty(Model?.ProfileImagePath))
+    {
+        <div class="mb-2 d-flex align-items-center gap-2">
+            @{ ViewData["AvatarSize"] = 56; }
+            <partial name="_Avatar" model="Model" />
+            <span class="text-muted small">Жаңа сурет таңдасаңыз, ескісі ауыстырылады.</span>
+        </div>
+    }
+    <input type="file" id="ProfileImage" name="profileImage" class="form-control" accept="image/jpeg,image/png" />
+    @{
+        var imageError = ViewData.ModelState["ProfileImage"]?.Errors.FirstOrDefault()?.ErrorMessage;
+    }
+    @if (imageError != null)
+    {
+        <div class="text-danger small mt-1" id="profileImageError">@imageError</div>
+    }
 </div>
