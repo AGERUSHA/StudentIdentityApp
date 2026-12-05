@@ -1,7 +1,7 @@
-// SeedData — қосымша іске қосылғанда бастапқы деректерді бір рет қосады:
+﻿// SeedData — қосымша іске қосылғанда бастапқы деректерді бір рет қосады:
 //   1) Admin және Student рөлдері,
 //   2) бір Admin пайдаланушы (email/құпиясөз КОДТА ЕМЕС, конфигурациядан: user-secrets),
-//   3) тексеруге арналған 4 тестілік студент.
+//   3) тексеруге арналған 13 тестілік студент (пагинация 3 бет болуы үшін).
 // Әр қадам алдымен "бар ма?" деп тексереді, сондықтан қайта іске қосқанда қайталанбайды.
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
@@ -88,15 +88,38 @@ public static class SeedData
 
     private static async Task SeedStudentsAsync(AppDbContext db)
     {
+        // 6-апта миграциясынан кейін ескі жазбаларда FirstName бос қалады (FullName бағаны алынды).
+        // Ондай жазбаларды өшіріп, жаңа құрылымдағы тестілік студенттерді қосамыз.
+        var broken = await db.Students.Where(s => s.FirstName == "").ToListAsync();
+        if (broken.Count > 0)
+        {
+            db.Students.RemoveRange(broken);
+            await db.SaveChangesAsync();
+        }
+
+        // Пагинацияны тексеру үшін 13 студент: әр бетте 5-тен, барлығы 3 бет.
+        var seed = new[]
+        {
+            new Student { FirstName = "Айдана", LastName = "Серікқызы", Specialty = "Ақпараттық жүйелер", Group = "ИСК-241", Email = "aidana@student.kz" },
+            new Student { FirstName = "Нұрлан", LastName = "Бекұлы", Specialty = "Ақпараттық жүйелер", Group = "ИСК-241", Email = "nurlan@student.kz" },
+            new Student { FirstName = "Мадина", LastName = "Асқарқызы", Specialty = "Информатика", Group = "ИНФ-242", Email = "madina@student.kz" },
+            new Student { FirstName = "Ерлан", LastName = "Жұмабекұлы", Specialty = "Информатика", Group = "ИНФ-242", Email = "erlan@student.kz" },
+            new Student { FirstName = "Әсел", LastName = "Нұрланқызы", Specialty = "Бағдарламалық инженерия", Group = "БИ-231", Email = "asel@student.kz" },
+            new Student { FirstName = "Данияр", LastName = "Қайратұлы", Specialty = "Бағдарламалық инженерия", Group = "БИ-231", Email = "daniyar@student.kz" },
+            new Student { FirstName = "Аружан", LastName = "Талғатқызы", Specialty = "Киберқауіпсіздік", Group = "КБ-241", Email = "aruzhan@student.kz" },
+            new Student { FirstName = "Темірлан", LastName = "Сағатұлы", Specialty = "Киберқауіпсіздік", Group = "КБ-241", Email = "temirlan@student.kz" },
+            new Student { FirstName = "Жансая", LastName = "Ермекқызы", Specialty = "Ақпараттық жүйелер", Group = "ИСК-242", Email = "zhansaya@student.kz" },
+            new Student { FirstName = "Әлихан", LastName = "Болатұлы", Specialty = "Информатика", Group = "ИНФ-241", Email = "alikhan@student.kz" },
+            new Student { FirstName = "Гүлнұр", LastName = "Маратқызы", Specialty = "Бағдарламалық инженерия", Group = "БИ-232", Email = "gulnur@student.kz" },
+            new Student { FirstName = "Санжар", LastName = "Әбділұлы", Specialty = "Киберқауіпсіздік", Group = "КБ-242", Email = "sanzhar@student.kz" },
+            new Student { FirstName = "Інкәр", LastName = "Данақызы", Specialty = "Ақпараттық жүйелер", Group = "ИСК-241", Email = "inkar@student.kz" }
+        };
+
+        // Кесте бос болса ғана қосамыз (Admin өшірген студенттер қайта пайда болмауы үшін).
         if (await db.Students.AnyAsync())
             return;
 
-        db.Students.AddRange(
-            new Student { FullName = "Айдана Серікқызы", Group = "SE-2301", Email = "aidana@student.kz" },
-            new Student { FullName = "Нұрлан Бекұлы", Group = "SE-2301", Email = "nurlan@student.kz" },
-            new Student { FullName = "Мадина Асқарқызы", Group = "SE-2302", Email = "madina@student.kz" },
-            new Student { FullName = "Ерлан Жұмабекұлы", Group = "SE-2302", Email = "erlan@student.kz" });
-
+        db.Students.AddRange(seed);
         await db.SaveChangesAsync();
     }
 }

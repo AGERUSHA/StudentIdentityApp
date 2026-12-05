@@ -16,6 +16,10 @@ public class AppDbContext : IdentityDbContext<ApplicationUser>
 
     public DbSet<Student> Students => Set<Student>();
 
+    // LINQ ішінде қолданылады, SQL-де kz_lower(...) болып орындалады (SqliteUnicodeInterceptor тіркейді).
+    // C#-та тікелей шақыруға арналмаған.
+    public static string KzLower(string value) => throw new NotSupportedException();
+
     protected override void OnModelCreating(ModelBuilder builder)
     {
         // base шақыруы міндетті: Identity кестелерінің кілттері мен индекстері осында бапталады.
@@ -26,5 +30,8 @@ public class AppDbContext : IdentityDbContext<ApplicationUser>
             u.Property(x => x.FirstName).HasMaxLength(50);
             u.Property(x => x.LastName).HasMaxLength(50);
         });
+
+        builder.HasDbFunction(typeof(AppDbContext).GetMethod(nameof(KzLower), new[] { typeof(string) })!)
+               .HasName("kz_lower");
     }
 }
