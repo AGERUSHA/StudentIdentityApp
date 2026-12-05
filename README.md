@@ -1,7 +1,10 @@
 # StudentIdentityApp
 
 5-апта: **ASP.NET Core Identity** арқылы тіркелу, кіру және рөлдік рұқсаттар.  
-6-апта: **іздеу, пагинация және қауіпсіз аватар жүктеу** ([төменде](#6-апта-іздеу-пагинация-және-қауіпсіз-файл-жүктеу)).
+6-апта: **іздеу, пагинация және қауіпсіз аватар жүктеу** ([төменде](#6-апта-іздеу-пагинация-және-қауіпсіз-файл-жүктеу)).  
+7-апта: **тестілеу, қателерді түзету, Production баптауы және Release жинағы** ([төменде](#7-апта-тестілеу-жөндеу-жариялау)).
+
+**Құжаттар:** [тест жоспары](docs/Test-josparы.md) · [демо жоспары](docs/Demo-josparы.md) · [Release дәлелі](docs/w7-publish.md) · [құпия тексеруі](docs/w7-secret-scan.md) · [7-апта есебі](docs/Esep-7-apta.pdf) · [презентация](docs/Presentation-7-apta.pptx)
 
 ## Жоба сипаттамасы
 
@@ -17,6 +20,17 @@
 |---|---|---|---|
 | Students/Index, Details | → Login | ✅ | ✅ |
 | Students/Create, Edit, Delete | → Login | ⛔ AccessDenied | ✅ |
+
+## Жүйелік талаптар
+
+| Талап | Нұсқа / ескерту |
+|---|---|
+| ОЖ | Windows 10/11 (Linux/macOS-та да жұмыс істейді) |
+| .NET SDK | 8.0 (`dotnet --version` → 8.x) |
+| EF Core CLI | `dotnet-ef` 8.0.11 (`dotnet tool install --global dotnet-ef --version 8.0.11`) |
+| Дерекқор | SQLite — бөлек сервер керек емес, файл автоматты құрылады |
+| Тесттер үшін | Node.js 18+ (Playwright-ты скрипт өзі орнатады) |
+| IIS-ке жариялау үшін | IIS + [.NET 8 Hosting Bundle](https://dotnet.microsoft.com/download/dotnet/8.0) |
 
 ## Қолданылған нұсқалар
 
@@ -43,8 +57,8 @@ dotnet user-secrets set "AdminUser:Email" "<admin email>"
 dotnet user-secrets set "AdminUser:Password" "<құпиясөз>"
 
 # 4. Дерекқорды құру (миграцияларды қолдану)
-dotnet tool install --global dotnet-ef --version 8.*   # dotnet-ef орнатылмаған болса ғана
-dotnet ef database update
+dotnet tool install --global dotnet-ef --version 8.0.11   # dotnet-ef орнатылмаған болса ғана
+dotnet ef database update                                 # Development-та іске қосқанда да автоматты қолданылады
 
 # 5. Іске қосу
 dotnet run
@@ -249,3 +263,106 @@ powershell -ExecutionPolicy Bypass -File scripts\week6.ps1
 (ол .NET-тің `ToLowerInvariant()` әдісін шақырады). `AppDbContext.KzLower` осы функцияға `HasDbFunction` арқылы
 байланыстырылған. Іздеу сұрауы: `AppDbContext.KzLower(s.FirstName).Contains(term)`. Іздеу бұрынғыдай серверде
 (SQL ішінде) орындалады, барлық жазбаны жадқа жүктемейді.
+
+---
+
+## 7-апта: тестілеу, жөндеу, жариялау
+
+### Орталар: Development және Production
+
+| | Development | Production |
+|---|---|---|
+| Қате беті | DeveloperExceptionPage (толық Stack Trace) | `/Home/Error`: тек қысқа хабар және RequestId |
+| Қате мәліметі | Бетте | Тек журналда (`ILogger`): exception, жол, RequestId |
+| HSTS | Жоқ | `UseHsts()` |
+| Миграция | Іске қосқанда автоматты | **Автоматты емес**: қолдан, резервтік көшірмеден кейін. Миграция қолданылмаса, журналға `Critical` жазылады |
+| Құпиялар | `dotnet user-secrets` | Environment variables |
+| Баптаулар | `appsettings.Development.json` | `appsettings.Production.json` (тек құпия емес мәндер: журнал деңгейлері) |
+
+Middleware реті (`Program.cs`): ExceptionHandler/HSTS → HttpsRedirection → uploads сүзгісі → StaticFiles → Routing → Authentication → Authorization.
+
+### Конфигурация және құпиялар
+
+Репозиторийде құпия жоқ: `appsettings.json` ішінде тек SQLite файлының жолы бар. Production-да мәндер environment variable арқылы беріледі
+(`:` орнына `__` жазылады). PowerShell мысалы (мәндерді өзіңіз қойыңыз):
+
+```powershell
+$env:ASPNETCORE_ENVIRONMENT = "Production"
+$env:ConnectionStrings__DefaultConnection = "Data Source=<жол>\app.db"
+$env:AdminUser__Email = "<admin email>"
+$env:AdminUser__Password = "<құпиясөз>"
+dotnet StudentIdentityApp.dll --urls http://localhost:5091
+```
+
+IIS-те дәл осы айнымалылар Application Pool-дың немесе `web.config`-тағы `<environmentVariables>` арқылы беріледі (сервердегі `web.config` репозиторийге түспейді).
+
+Git тарихы тексерілді (`docs/w7-secret-scan.md`): нақты Admin құпиясөзі, `secrets.json`, `.db` файлдары, API кілттері табылмады.
+Бір сәйкестік — `const password = process.env.ADMIN_PASSWORD;` (тест скрипті құпиясөзді env-тен оқиды, мәні жоқ) — жалған дабыл.
+
+### Тесттік аккаунттар
+
+- **Admin** — `SeedData` арқылы құрылады: Development-та user-secrets, Production-да `AdminUser__Email` / `AdminUser__Password` env мәндерінен.
+- **Student** — кез келген пайдаланушы `/Account/Register` арқылы тіркеледі және серверде автоматты түрде **Student** рөлін алады.
+- 13 тестілік студент жазбасы бос дерекқорға `SeedData` арқылы қосылады.
+
+### Дерекқор және жариялау тәртібі (rollback жоспарымен)
+
+```powershell
+# 0. Жаңа нұсқаны жинау
+dotnet publish -c Release -o ./publish
+
+# 1. Резервтік көшірме (сервердегі дерекқор және ағымдағы сайт бумасы)
+Copy-Item <сайт>\app.db <сайт>\app.db.backup-$(Get-Date -Format yyyyMMdd-HHmm)
+Copy-Item <сайт> <сайт>-previous -Recurse
+
+# 2. Миграция (қолмен; қосымша Production-да оны өзі жасамайды)
+dotnet ef database update --connection "Data Source=<сайт>\app.db"
+#    немесе DBA үшін SQL скрипт: dotnet ef migrations script --idempotent -o migrate.sql
+
+# 3. Жаңа файлдарды көшіріп, қосымшаны қайта іске қосу
+
+# 4. Тексеру (smoke): басты бет, Admin кіруі, /Students, іздеу, сурет жүктеу, Student → Delete = 403
+
+# 5. Сәтсіз болса — ROLLBACK:
+#    қосымшаны тоқтату → app.db.backup-ты app.db-ге қайтару → <сайт>-previous бумасын қайтару → қайта іске қосу
+```
+
+### Release жинағы
+
+`dotnet publish -c Release -o ./publish` орындалды; жинақ бөлек папкада (`%TEMP%\sia-release`) жаңа дерекқормен,
+`ASPNETCORE_ENVIRONMENT=Production` және env құпияларымен іске қосылып, smoke тесттері өтті (T10, S-T01, S-T03, S-T05, S-T07).
+Дәлел: [`docs/w7-publish.md`](docs/w7-publish.md), `screenshots/w7-publish-*.png`. `publish/` бумасы `.gitignore`-да.
+
+### IIS-ке жариялау
+
+Бұл компьютерде IIS және Hosting Bundle орнатылмағандықтан, сайт IIS-те құрылмады; дәлел ретінде жоғарыдағы Release жинағы қолданылды.
+IIS бар серверде қадамдар:
+
+1. **.NET 8 Hosting Bundle** орнату (ASP.NET Core Module V2 қосылады), содан кейін `iisreset`.
+2. `publish` бумасын мысалы `C:\inetpub\StudentIdentityApp` ішіне көшіру (`web.config` publish кезінде автоматты жасалады).
+3. IIS Manager → Application Pools → жаңа pool: **.NET CLR version = No Managed Code**, Managed pipeline = Integrated.
+4. Sites → Add Website: Physical path = `C:\inetpub\StudentIdentityApp`, жаңа pool-ды таңдау, порт/HTTPS байланысы.
+5. Рұқсаттар: `icacls C:\inetpub\StudentIdentityApp /grant "IIS AppPool\StudentIdentityApp:(OI)(CI)RX"`;
+   `wwwroot\uploads` және дерекқор файлы тұрған бумаға **Modify** рұқсаты.
+6. Environment variables (жоғарыдағы бөлім) беру, резервтік көшірме → миграция → сайтты іске қосу → smoke тест.
+
+### Тестілеу
+
+Барлығын бір скрипт орындайды: құпия тексеру → build → Development тесттері → Production (уақытша `/Home/ThrowTest`, тест соң өшіріледі) → таза Release + smoke.
+
+```powershell
+powershell -ExecutionPolicy Bypass -File scripts\week7.ps1
+```
+
+Нәтиже: **23 тест, 23 өтті** — толық кесте: [`docs/Test-josparы.md`](docs/Test-josparы.md), скриншоттар: `screenshots/w7-*.png`.
+
+### Табылған және түзетілген қателер
+
+| # | Белгісі | Қалай табылды | Себебі | Шешімі | Файлдар |
+|---|---|---|---|---|---|
+| 1 | 6 МБ сурет жүктегенде бос бет, хабар жоқ, журналда да ештеңе жоқ | T16 тесті өтпеді (HTTP 0, бос скриншот); `dev.log`-та сұраныс туралы жазба жоқ | Сервердің жалпы шегі 5 МБ: Kestrel сұранысты контроллерге жеткізбей үзеді, сондықтан ImageUploadService-тің 2 МБ тексеруіне жетпейді | Файл өлшемі браузерде жіберу алдында тексеріледі; шектен үлкен сұраныс журналға Warning болып жазылады; сервердегі 2 МБ тексеруі өзгеріссіз (T13 тікелей POST-пен тексереді) | `Views/Students/_StudentForm.cshtml`, `Program.cs` |
+| 2 | Рұқсаты жоқ Student-ке AccessDenied беті **HTTP 200** қайтарды | T03 тестінің нәтижесінде «HTTP 200» | `AccountController.AccessDenied` жай `View()` қайтарған | `Response.StatusCode = 403` + журналға Warning («Рұқсат жоқ: user → url») | `Controllers/AccountController.cs` |
+| 3 | Production-да миграция автоматты қолданылатын еді | Код тексеру (Program.cs → SeedData) | `SeedData` әр іске қосылғанда `MigrateAsync()` шақыратын | Миграция тек Development-та; Production-да тек тексеріп, `Critical` жазады (T17) | `Data/SeedData.cs` |
+| 4 | Production қате бетінде ағылшынша «Development Mode» нұсқауы тұрды | Код тексеру / T09 | Шаблондағы әдепкі Error.cshtml | Қысқа қазақша хабар + RequestId; қате `ILogger` арқылы журналға | `Views/Shared/Error.cshtml`, `Controllers/HomeController.cs` |
+
+5-аптада табылған қателер: тіркелуде рөл берілмесе пайдаланушы рөлсіз қалатын (rollback қосылды), Login-де lockout өшірулі еді (`lockoutOnFailure: true`).
