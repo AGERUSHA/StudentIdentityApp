@@ -1,4 +1,4 @@
-// AccountController — тіркелу, кіру, шығу және AccessDenied беттері.
+﻿// AccountController — тіркелу, кіру, шығу және AccessDenied беттері.
 // Барлық POST әрекеттерінде [ValidateAntiForgeryToken] бар: бұл CSRF шабуылынан қорғайды
 // (форма тек біздің сайттан жіберілгенін тексереді).
 using Microsoft.AspNetCore.Authorization;
@@ -159,7 +159,14 @@ public class AccountController : Controller
     // ---------- Рұқсат жоқ ----------
 
     [HttpGet]
-    public IActionResult AccessDenied() => View();
+    // 7-апта түзетуі: бұрын бұл бет HTTP 200 қайтаратын (T03 тестінде байқалды).
+    // Рұқсат жоқ кезде дұрыс код — 403 Forbidden, сонда браузер, тесттер және журнал оны қате ретінде таниды.
+    public IActionResult AccessDenied()
+    {
+        Response.StatusCode = StatusCodes.Status403Forbidden;
+        _logger.LogWarning("Рұқсат жоқ: {User} → {ReturnUrl}", User.Identity?.Name, Request.Query["ReturnUrl"].ToString());
+        return View();
+    }
 
     // Identity құпиясөз қателерін қазақшаға аудару.
     private static string TranslateError(IdentityError error) => error.Code switch

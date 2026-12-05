@@ -52,4 +52,26 @@
     {
         <div class="text-danger small mt-1" id="profileImageError">@imageError</div>
     }
+    <div class="text-danger small mt-1" id="profileImageClientError" hidden></div>
 </div>
+
+@* 7-апта түзетуі (T16): серверде сұраныстың жалпы шегі 5 МБ. Одан үлкен файл жіберілсе, Kestrel
+   сұранысты контроллерге жеткізбей үзеді: пайдаланушы бос бет көреді, хабар шықпайды.
+   Сондықтан файл өлшемі браузерде, жіберу алдында тексеріледі. Бұл тек ыңғайлылық үшін:
+   негізгі тексеру бұрынғыдай серверде (ImageUploadService). *@
+<script>
+    (function () {
+        var input = document.getElementById('ProfileImage');
+        var box = document.getElementById('profileImageClientError');
+        var maxSize = 2 * 1024 * 1024;
+        function check() {
+            var file = input.files && input.files[0];
+            var tooBig = !!file && file.size > maxSize;
+            box.textContent = tooBig ? 'Файл өлшемі 2 МБ-тан аспауы керек.' : '';
+            box.hidden = !tooBig;
+            return !tooBig;
+        }
+        input.addEventListener('change', check);
+        input.form.addEventListener('submit', function (e) { if (!check()) { e.preventDefault(); } });
+    })();
+</script>
