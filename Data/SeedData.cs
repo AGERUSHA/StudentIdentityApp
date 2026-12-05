@@ -23,8 +23,25 @@ public static class SeedData
         var config = provider.GetRequiredService<IConfiguration>();
         var logger = provider.GetRequiredService<ILoggerFactory>().CreateLogger("SeedData");
 
-        // Миграциялар қолданылмаған болса, дерекқорды соңғы күйге келтіреміз.
-        await db.Database.MigrateAsync();
+        // Миграция: тек Development ортасында автоматты түрде қолданылады (ыңғайлы болу үшін).
+        // Production-да миграцияны қосымша өзі ІСТЕМЕЙДІ: алдымен резервтік көшірме жасалып,
+        // dotnet ef database update қолмен орындалуы керек (README → «Дерекқор және жариялау»).
+        var env = provider.GetRequiredService<IWebHostEnvironment>();
+        if (env.IsDevelopment())
+        {
+            await db.Database.MigrateAsync();
+        }
+        else
+        {
+            var pending = (await db.Database.GetPendingMigrationsAsync()).ToList();
+            if (pending.Count > 0)
+            {
+                logger.LogCritical("Дерекқорға {Count} миграция қолданылмаған ({Names}). " +
+                                   "Seed өткізілді. Алдымен резервтік көшірме жасап, dotnet ef database update орындаңыз.",
+                    pending.Count, string.Join(", ", pending));
+                return;
+            }
+        }
 
         // RoleManager — рөлдерді құру, тексеру, өшіру үшін Identity сервисі (AspNetRoles кестесі).
         var roleManager = provider.GetRequiredService<RoleManager<IdentityRole>>();

@@ -66,15 +66,36 @@ builder.Services.Configure<WebEncoderOptions>(o =>
 var app = builder.Build();
 
 // 4) Seed: қосымша іске қосылғанда рөлдер, Admin және тестілік студенттер бір рет қосылады.
+//    Миграцияны тек Development-та автоматты қолданады; Production-да миграция қолмен жасалады (README).
 await SeedData.InitializeAsync(app.Services);
 
-if (!app.Environment.IsDevelopment())
+// 5) Қателерді өңдеу.
+//    Development: толық ақпарат (Stack Trace) тек әзірлеушіге, өз компьютерінде.
+//    Production: пайдаланушыға тек қысқа хабар және RequestId (/Home/Error),
+//    толық мәлімет ILogger арқылы журналға жазылады. HSTS — браузерге тек HTTPS қолдануды айтады.
+if (app.Environment.IsDevelopment())
+{
+    app.UseDeveloperExceptionPage();
+}
+else
 {
     app.UseExceptionHandler("/Home/Error");
     app.UseHsts();
 }
 
 app.UseHttpsRedirection();
+
+// 7-апта түзетуі (T16): шектен үлкен сұраныс Kestrel деңгейінде үзіледі және бұрын журналда
+// ештеңе қалмайтын (Information деңгейінде көрінбейді). Енді мұндай сұраныс Warning болып жазылады.
+app.Use(async (context, next) =>
+{
+    if (context.Request.ContentLength > maxRequestSize)
+    {
+        app.Logger.LogWarning("Сұраныс шектен үлкен: {Method} {Path}, {Size} байт (шек {Limit} байт)",
+            context.Request.Method, context.Request.Path, context.Request.ContentLength, maxRequestSize);
+    }
+    await next();
+});
 
 // uploads бумасынан тек суреттер беріледі. Біреу .html, .js, .exe т.б. файлды сол жерге
 // салып үлгерсе де, сервер оны ашпайды (404). Орындалатын скрипт файлдарына рұқсат жоқ.
